@@ -3,11 +3,30 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
+import {  RouterProvider} from 'react-router/dom';
+import { createBrowserRouter} from 'react-router';
+import HomeScreen from './components/HomeScreen';
+import CreateServerScreen from './components/CreateServerScreen';
+import JoinServerScreen from './components/JoinServerScreen';
+import MainApp from './components/MainApp';
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    Component: App,
+    children: [
+      { index: true, Component: HomeScreen },
+      { path: "create", Component: CreateServerScreen },
+      { path: "join", Component: JoinServerScreen },
+      {path: "home", Component:MainApp}
+    ]
+  }
+])
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
-    <App />
+    <RouterProvider router={router}/>
   </React.StrictMode>
 );
 
