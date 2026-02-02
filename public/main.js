@@ -74,6 +74,7 @@ const os = require("os")
 let browser = null;
 let service = null;
 const TCP_PORT = 4000
+const clients = [];
 
 function createWindow () {
   const win = new BrowserWindow({
@@ -92,8 +93,6 @@ function createWindow () {
 
 app.whenReady().then(() => {
   createWindow()
-  // server.listen(3000);
-
 
   ipcMain.handle("create-server", async () => {
     service = bonjour.publish({
@@ -127,6 +126,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle("stop-server", () => {
     service.stop()
+    server.close()
   })
 
   ipcMain.handle("stop-browsing", () => {
@@ -155,11 +155,14 @@ app.on("before-quit", () => {
   if (browser) browser.stop();
 });
 
+
+// CONNECTING TO AVAILABLE SERVER
+
 const connectToServer = (service) => {
   const socket = net.createConnection(
     { host: service.addresses[0], port: service.port },
     () => {
-      console.log("Connected to ", service.name)
+      console.log("Connected to ", service)
       socket.write("Hello from client :)")
     }
   )
@@ -169,11 +172,46 @@ const connectToServer = (service) => {
   })
 }
 
+// CREATING SOCKET SERVER 
 const server = net.createServer(socket => {
-  console.log('Client connected');
+  const clientId = `${socket.remoteAddress}:${socket.remotePort}`
+  console.log('Client connected: ', clientId);
 
-  socket.on('data', data => {
-    console.log('Received:', data.toString());
-    socket.write('Hello from server');
+  clients.push(socket);
+
+  socket.write(`Welcome to the server! There are ${clients.length} users active.\r\n`)
+  
+  function broadcast(message, sender) {
+    clients.forEach((client) => {
+      if (client !== sender) {
+        client.write(message)
+      }
+    })
+  }
+
+  socket.on("data", (data) => {
+    console.log(`${clientId}:${data.trim()}`)
+
+    broadcast(`${clientId}:${data}`, socket)
+  })
+
+  socket.on("end", () => {
+    console.log(`Client disconnected: ${clientId}`)
+
+    const index = clients.indexOf(socket)
+    if (index !== -1) {
+      clients.splice(index,1)
+    }
+
+    broadcast(`User ${clientId} left the chat.\r\bn`, null)
+  })
+
+  socket.on('error', (err) => {
+    console.error(`Socket error from ${clientId}:`, err);
   });
+
+  // socket.on('data', data => {
+  //   console.log('Received:', data.toString());
+  //   socket.write('Hello from server');
+  // });
 });

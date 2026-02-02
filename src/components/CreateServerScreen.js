@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "react-router"
 import backIcon from "../assets/back-icon100.png"
+import { useState } from "react"
 
 export default function CreateServerScreen() {
+    const [clients, setClients] = useState([{name:"THANKGOD PC"},{name:"FABS PC"}, {name:"DESKTOPJI90"}])
     const navigate = useNavigate()
-    function closeServer() {
-        window.electronAPI.stopServer()
+    async function closeServer() {
+        await window.electronAPI.stopServer()
 
         navigate("/")
     }
@@ -15,8 +17,20 @@ export default function CreateServerScreen() {
                 <img onClick={closeServer} src={backIcon} alt="back icon" className="back-icon"/>
                 <div>
                     <h1>Status:</h1>
-                    <label>Waiting for client(s) to join...</label>
+                    {clients.length < 1 && <label>Waiting for client(s) to join...</label>}
+                    {clients.length > 0 && 
+                        <ul className="joined-clients">
+                            {clients.map((el, i) => {
+                                return (
+                                    <li className="clients">
+                                        {el.name}
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    }
                 </div>
+                {clients.length>0 && <button className="start-btn">Continue</button>}
             </section>
         </>
     )

@@ -1,16 +1,13 @@
-import { Link } from "react-router"
 import backIcon from "../assets/back-icon100.png"
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
-import net from "net"
 
 export default function JoinServerScreen() {
     const [servers, setServers] = useState([])
     const navigate = useNavigate()
+    let intervalRef = useRef(null)
 
     useEffect(() => {
-        window.electronAPI.findServer()
-        
         window.electronAPI.onServerFound((service) => {
             setServers([service])
         })
@@ -18,10 +15,22 @@ export default function JoinServerScreen() {
         window.electronAPI.onServerLost((id) => {
             setServers(prev => prev.filter(s => s.fqdn !== id));
         });
+
+        intervalRef.current = setInterval(() => {
+            console.log("Finding...")
+            window.electronAPI.findServer()
+            
+        }, 2000)
+        
+        return () => {
+            clearInterval(intervalRef.current)
+        }
     }, [])
     
     function closeJoin() {
         window.electronAPI.stopBrowsing()    
+        clearInterval(intervalRef.current)
+        console.log("Stop browsing.")
         navigate("/")
     }
 
@@ -31,25 +40,23 @@ export default function JoinServerScreen() {
 
     return (
         <section className="join-server">
-            <button onClick={closeJoin}>
-                <img src={backIcon} alt="back icon" className="back-icon" />
-            </button>
+            <img onClick={closeJoin} src={backIcon} alt="back icon" className="back-icon" />
             <div>
                 <h1>Available Server:</h1>
                 {servers.length < 1 && <label>Searching for available server(s)...</label>}
-                <Fragment className="server-list">
+                {servers.length > 0 && <div className="server-list">
                     {servers.length > 0 &&
                         servers.map((el, i) => {
                             return (
                                 <div className="server-item" onClick={() => {
                                     joinServer(el)
                                 }}>
-                                    <label>{el.name}</label>
+                                    <h4 style={{ margin: 0, padding: 0 }}>{el.name}</h4>
                                 </div>
                             )
                         })
                     }
-                </Fragment>
+                </div>}
             </div>
         </section>
     )

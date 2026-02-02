@@ -121,3 +121,55 @@ body{
   left:2%;
   cursor:pointer;
 }
+
+.server-list{
+  background: rgb(125, 146, 154);
+  padding: 1rem 0.5rem;
+  height:250px;
+  overflow-y: scroll;
+}
+
+.server-item{
+  background:rgb(187, 218, 243) ;
+  padding:0.6rem 0.4rem;
+  border-radius: 10px;
+  transition: 0.5s ease-in-out;
+  cursor:pointer
+}
+
+.server-item:hover{
+  background: #fff;
+  cursor:pointer
+}
+
+.joined-clients{
+  text-align: left;
+  font-family: poppins;
+  margin:0;
+  padding:0;
+}
+
+li{
+  padding: 0.3rem 0;
+  font-size: 1.15rem;
+}
+
+.start-btn{
+  position: absolute;
+  top:2%;
+  right:2%;
+  cursor:pointer;
+  border:none;
+  outline:none;
+  padding: 0.5rem 1rem;
+  background: rgb(55, 80, 107);
+  color:white;
+  font-weight: 550;
+  font-family: poppins;
+  border-radius: 10px;
+  transition: 0.4s;
+}
+
+.start-btn:hover{
+  background: rgb(74, 123, 176);
+}
