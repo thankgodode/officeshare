@@ -71,13 +71,15 @@ const bonjour = Bonjour({ interface: "192.168.43.38" });
 const net = require("net")
 const os = require("os")
 
+let win;
 let browser = null;
 let service = null;
 const TCP_PORT = 4000
-const clients = [];
+let clients = [];
+let clientsID = []
 
 function createWindow () {
-  const win = new BrowserWindow({
+   win = new BrowserWindow({
     width: 800,
     height: 600,
     webPreferences: {
@@ -105,6 +107,8 @@ app.whenReady().then(() => {
       }
     });
 
+    console.log("SErvice: ", service)
+
     server.listen(TCP_PORT)
   })
 
@@ -114,6 +118,7 @@ app.whenReady().then(() => {
 
     browser.on('up', service => {
       if (!results.has(service.fqdn)) {
+        console.log(service.fqdn, service)
         results.set(service.fqdn, service)
         event.sender.send("server-found", service)
       }
@@ -125,8 +130,11 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle("stop-server", () => {
+    // clientsID = []
+    // clients = []
     service.stop()
     server.close()
+    server.removeAllListeners()
   })
 
   ipcMain.handle("stop-browsing", () => {
@@ -135,6 +143,10 @@ app.whenReady().then(() => {
 
   ipcMain.handle("join-server", (event, service) => {
     connectToServer(service)
+  })
+
+  ipcMain.handle("disconnect-server", (ip) => {
+    disconnectClients(ip)
   })
 
   app.on('activate', () => {
@@ -157,7 +169,6 @@ app.on("before-quit", () => {
 
 
 // CONNECTING TO AVAILABLE SERVER
-
 const connectToServer = (service) => {
   const socket = net.createConnection(
     { host: service.addresses[0], port: service.port },
@@ -174,10 +185,12 @@ const connectToServer = (service) => {
 
 // CREATING SOCKET SERVER 
 const server = net.createServer(socket => {
-  const clientId = `${socket.remoteAddress}:${socket.remotePort}`
+  const clientId = os.hostname()
   console.log('Client connected: ', clientId);
+  console.log("Remote Address: ", socket.remoteAddress)
 
   clients.push(socket);
+  clientsID.push({name:clientId, ip:socket.remoteAddress})
 
   socket.write(`Welcome to the server! There are ${clients.length} users active.\r\n`)
   
@@ -190,8 +203,6 @@ const server = net.createServer(socket => {
   }
 
   socket.on("data", (data) => {
-    console.log(`${clientId}:${data.trim()}`)
-
     broadcast(`${clientId}:${data}`, socket)
   })
 
@@ -210,8 +221,23 @@ const server = net.createServer(socket => {
     console.error(`Socket error from ${clientId}:`, err);
   });
 
-  // socket.on('data', data => {
-  //   console.log('Received:', data.toString());
-  //   socket.write('Hello from server');
-  // });
+  notifyClients();
 });
+
+// DISCONNECT CLIENT(s)
+const disconnectClients = (address) => {
+  console.log("COnnected clients: ", clientsID)
+
+  const connectedClients = clients.filter((socket) => socket.remoteAddress === address)
+  
+  connectedClients.forEach((socket) => {
+    socket.destroy()
+    notifyClients()
+  })
+}
+
+const notifyClients = () => {
+  if (win) {
+    win.webContents.send("clients-update", clientsID)
+  }
+}

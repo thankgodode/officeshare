@@ -1,16 +1,22 @@
 import { Link, useNavigate } from "react-router"
 import backIcon from "../assets/back-icon100.png"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 
 export default function CreateServerScreen() {
-    const [clients, setClients] = useState([{name:"THANKGOD PC"},{name:"FABS PC"}, {name:"DESKTOPJI90"}])
+    const [clients, setClients] = useState([])
     const navigate = useNavigate()
+
+    useEffect(() => {
+        window.electronAPI.onClientNotify((list) => {
+            setClients(list)
+        })
+    },[])
+
     async function closeServer() {
         await window.electronAPI.stopServer()
 
         navigate("/")
     }
-
     return (
         <>
             <section className="create-server">
